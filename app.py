@@ -2,9 +2,8 @@ import base64
 import io
 import json
 import urllib.parse
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
-import pandas as pd
 import streamlit as st
 from PIL import Image, ImageDraw
 from streamlit_drawable_canvas import st_canvas
@@ -16,9 +15,6 @@ from database import (
     update_appointment_session,
 )
 
-# -----------------------------------------------------------------------------
-# PAGE CONFIG
-# -----------------------------------------------------------------------------
 st.set_page_config(
     page_title="Petite Paws Dental | In-Home Cosmetic Dog Teeth Cleaning",
     page_icon="🐾",
@@ -28,9 +24,6 @@ st.set_page_config(
 
 init_db()
 
-# -----------------------------------------------------------------------------
-# BRAND DESIGN SYSTEM & STRICT LIGHT-MODE CONTRAST CSS
-# -----------------------------------------------------------------------------
 st.markdown(
     """
 <style>
@@ -47,18 +40,17 @@ st.markdown(
     --slate: #475569;
 }
 
-/* Force warm daylight background regardless of phone OS dark mode */
 html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     background-color: #FFF9FB !important;
     color: #1E293B !important;
     font-family: 'Inter', sans-serif;
 }
 
-/* Hide Streamlit Cloud top bar & footer */
 #MainMenu {visibility: hidden;}
 footer {visibility: hidden;}
 header[data-testid="stHeader"] {display: none !important;}
 [data-testid="stToolbar"] {display: none !important;}
+
 .block-container {
     padding-top: 1.1rem !important;
     padding-bottom: 3rem !important;
@@ -71,7 +63,6 @@ h1, h2, h3, h4, .brand-title {
     color: #1E293B !important;
 }
 
-/* Brand Header Bar */
 .brand-header {
     background: #FFFFFF;
     border: 1.5px solid #FCE7F3;
@@ -79,11 +70,6 @@ h1, h2, h3, h4, .brand-title {
     padding: 0.9rem 1.2rem;
     margin-bottom: 0.9rem;
     box-shadow: 0 4px 16px rgba(233, 30, 99, 0.06);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0.5rem;
 }
 
 .brand-logo-text {
@@ -100,7 +86,6 @@ h1, h2, h3, h4, .brand-title {
     font-weight: 500;
 }
 
-/* Hero Banner */
 .hero-card {
     background: linear-gradient(145deg, #FFF0F5 0%, #FFFFFF 55%, #E0F2FE 100%);
     border: 2px solid #FBCFE8;
@@ -143,7 +128,6 @@ h1, h2, h3, h4, .brand-title {
     margin-bottom: 1rem;
 }
 
-/* Compact 2x2 Trust Grid on Mobile */
 .trust-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
@@ -162,7 +146,6 @@ h1, h2, h3, h4, .brand-title {
     box-shadow: 0 2px 5px rgba(14, 165, 233, 0.06);
 }
 
-/* Boutique Feature & Package Cards - Explicit Dark Slate Titles */
 .boutique-card {
     background: #FFFFFF !important;
     border: 1.5px solid #FBCFE8;
@@ -227,7 +210,6 @@ h1, h2, h3, h4, .brand-title {
     border-radius: 999px;
 }
 
-/* Route Cards in Admin */
 .route-card {
     background: #FFFFFF;
     border: 1.5px solid #FBCFE8;
@@ -250,14 +232,12 @@ h1, h2, h3, h4, .brand-title {
     margin-top: 0.3rem;
 }
 
-/* Form Container Styling */
 [data-testid="stVerticalBlockBorderWrapper"] {
     background-color: #FFFFFF !important;
     border-color: #FBCFE8 !important;
     border-radius: 20px !important;
 }
 
-/* Inputs & Labels */
 label, .stMarkdown p {
     color: #1E293B !important;
 }
@@ -269,7 +249,6 @@ input, textarea, select, [data-baseweb="input"], [data-baseweb="select"] > div {
     border-radius: 12px !important;
 }
 
-/* Primary Buttons */
 div.stButton > button[kind="primary"] {
     background: linear-gradient(135deg, #E91E63 0%, #DB2777 100%) !important;
     color: #FFFFFF !important;
@@ -290,9 +269,6 @@ div.stButton > button[kind="primary"]:hover {
     unsafe_allow_html=True,
 )
 
-# -----------------------------------------------------------------------------
-# SESSION STATE DEFAULTS
-# -----------------------------------------------------------------------------
 if "booking_step" not in st.session_state:
     st.session_state.booking_step = 1
 if "booking_data" not in st.session_state:
@@ -312,7 +288,7 @@ if "booking_data" not in st.session_state:
         "city_postal": "",
         "entry_notes": "",
         "scheduled_date": (date.today() + timedelta(days=2)).isoformat(),
-        "arrival_window": "Morning (9:00 AM – 11:00 AM)",
+        "arrival_window": "Morning (9:00 AM - 11:00 AM)",
         "photo_consent": True,
     }
 if "booking_confirmed_id" not in st.session_state:
@@ -320,24 +296,20 @@ if "booking_confirmed_id" not in st.session_state:
 if "admin_authenticated" not in st.session_state:
     st.session_state.admin_authenticated = False
 
-
-# -----------------------------------------------------------------------------
-# HELPER FUNCTIONS & VISUAL ILLUSTRATIONS
-# -----------------------------------------------------------------------------
 PACKAGES = {
     "The Fresh Pup Session (First-Time Cosmetic Cleaning)": {
         "price": 165.00,
-        "duration": "45–60 mins",
+        "duration": "45-60 mins",
         "badge": "Most Popular",
         "featured": True,
         "desc": "Full cosmetic plaque & tartar removal, gentle enzymatic polish, breath refresh, and Before/After smile report.",
     },
     "3-Month Sparkle Maintenance": {
         "price": 125.00,
-        "duration": "30–40 mins",
+        "duration": "30-40 mins",
         "badge": "Returning Pups",
         "featured": False,
-        "desc": "Upkeep cosmetic touch-up within 90–120 days to keep heavy tartar from rebuilding.",
+        "desc": "Upkeep cosmetic touch-up within 90-120 days to keep heavy tartar from rebuilding.",
     },
     "Multi-Pup Household Add-On": {
         "price": 135.00,
@@ -350,56 +322,44 @@ PACKAGES = {
 
 
 def make_visual_tooth_comparison() -> Image.Image:
-    """Draws a crisp, side-by-side visual tooth illustration (Before vs After) with zero font glyph issues."""
     w, h = 920, 380
     img = Image.new("RGB", (w, h), "#FFFFFF")
     draw = ImageDraw.Draw(img)
 
-    # Left half: BEFORE (Warm amber tint)
     draw.rectangle([0, 0, w // 2, h], fill="#FEF9C3")
-    # Right half: AFTER (Fresh sky-blush tint)
     draw.rectangle([w // 2, 0, w, h], fill="#E0F2FE")
-    # Center divider
     draw.line([(w // 2, 0), (w // 2, h)], fill="#E91E63", width=5)
 
-    # Draw Tooth 1 (Before - with tartar buildup)
     bx, by = w // 4, 175
     draw.rounded_rectangle([bx - 65, by - 75, bx + 65, by + 55], radius=45, fill="#FFFBEB", outline="#D97706", width=4)
     draw.ellipse([bx - 55, by + 10, bx - 10, by + 85], fill="#FFFBEB", outline="#D97706", width=4)
     draw.ellipse([bx + 10, by + 10, bx + 55, by + 85], fill="#FFFBEB", outline="#D97706", width=4)
-    # Tartar patches along gumline
     draw.pieslice([bx - 62, by - 72, bx + 62, by - 10], start=180, end=360, fill="#D97706")
     draw.ellipse([bx - 42, by - 45, bx + 38, by - 18], fill="#B45309")
-    # Sad/dull expression on Before tooth
     draw.ellipse([bx - 24, by - 5, bx - 14, by + 5], fill="#78350F")
     draw.ellipse([bx + 14, by - 5, bx + 24, by + 5], fill="#78350F")
     draw.arc([bx - 16, by + 12, bx + 16, by + 28], start=190, end=350, fill="#78350F", width=3)
 
-    # Labels Left
     draw.rounded_rectangle([40, 24, w // 2 - 40, 64], radius=20, fill="#D97706")
     draw.text((135, 37), "BEFORE: Tartar & Plaque", fill="#FFFFFF")
     draw.text((75, 295), "Yellow buildup & 'doggy breath'", fill="#78350F")
-    draw.text((95, 322), "Kiki • 7.5 lb Yorkie", fill="#92400E")
+    draw.text((95, 322), "Kiki - 7.5 lb Yorkie", fill="#92400E")
 
-    # Draw Tooth 2 (After - sparkling clean)
     ax, ay = (w * 3) // 4, 175
     draw.rounded_rectangle([ax - 65, ay - 75, ax + 65, ay + 55], radius=45, fill="#FFFFFF", outline="#E91E63", width=4)
     draw.ellipse([ax - 55, ay + 10, ax - 10, ay + 85], fill="#FFFFFF", outline="#E91E63", width=4)
     draw.ellipse([ax + 10, ay + 10, ax + 55, ay + 85], fill="#FFFFFF", outline="#E91E63", width=4)
-    # Happy smile on After tooth
     draw.arc([ax - 28, ay - 12, ax - 10, ay + 4], start=180, end=360, fill="#1E293B", width=3)
     draw.arc([ax + 10, ay - 12, ax + 28, ay + 4], start=180, end=360, fill="#1E293B", width=3)
     draw.arc([ax - 20, ay + 4, ax + 20, ay + 28], start=10, end=170, fill="#E91E63", width=4)
-    # Sparkle stars
     for sx, sy in [(ax - 88, ay - 55), (ax + 88, ay - 45), (ax + 78, ay + 40)]:
         draw.line([(sx - 10, sy), (sx + 10, sy)], fill="#0EA5E9", width=3)
         draw.line([(sx, sy - 10), (sx, sy + 10)], fill="#0EA5E9", width=3)
 
-    # Labels Right
     draw.rounded_rectangle([w // 2 + 40, 24, w - 40, 64], radius=20, fill="#E91E63")
     draw.text((w // 2 + 125, 37), "AFTER: Sparkling Clean", fill="#FFFFFF")
     draw.text((w // 2 + 80, 295), "Gently hand-scaled & polished", fill="#0369A1")
-    draw.text((w // 2 + 85, 322), "45-Min Session • Zero Anesthesia", fill="#1E293B")
+    draw.text((w // 2 + 85, 322), "45-Min Session - Zero Anesthesia", fill="#1E293B")
 
     return img
 
@@ -454,16 +414,11 @@ def create_side_by_side_card(before_b64: str, after_b64: str, dog_name: str) -> 
     return out.getvalue()
 
 
-# -----------------------------------------------------------------------------
-# TOP BRAND HEADER & CLEAN MODE SWITCHER
-# -----------------------------------------------------------------------------
 st.markdown(
     """
     <div class="brand-header">
-        <div>
-            <div class="brand-logo-text">🐾 Petite Paws Dental</div>
-            <div class="brand-sub-text">In-Home Anesthesia-Free Cosmetic Teeth Cleaning • Small & Medium Dogs</div>
-        </div>
+        <div class="brand-logo-text">🐾 Petite Paws Dental</div>
+        <div class="brand-sub-text">In-Home Anesthesia-Free Cosmetic Teeth Cleaning • Small & Medium Dogs</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -479,11 +434,7 @@ if not mode:
     mode = "🐶 Book a Smile Session"
 
 
-# =============================================================================
-# VIEW 1: CLIENT MARKETING & 4-STEP BOOKING EXPERIENCE
-# =============================================================================
 if mode == "🐶 Book a Smile Session":
-    # Hero Section
     st.markdown(
         """
         <div class="hero-card">
@@ -506,22 +457,15 @@ if mode == "🐶 Book a Smile Session":
         unsafe_allow_html=True,
     )
 
-    # -------------------------------------------------------------------------
-    # STEP-BY-STEP BOOKING WIZARD
-    # -------------------------------------------------------------------------
     st.markdown("### 📅 Book Your Pup's Smile Session in 60 Seconds")
 
     if st.session_state.booking_confirmed_id:
         b = st.session_state.booking_data
         st.balloons()
         st.success(
-            f"🎉 **Booking Confirmed! (Reference #{st.session_state.booking_confirmed_id})**
-
-"
-            f"We can't wait to meet **{b['dog_name']}** on **{b['scheduled_date']}** during the **{b['arrival_window']}** window at **{b['address']}**.
-
-"
-            f"Your signed cosmetic consent waiver has been archived, and a text confirmation will be sent to **{b['phone']}**."
+            f"Booking Confirmed! Reference #{st.session_state.booking_confirmed_id} for {b['dog_name']} "
+            f"on {b['scheduled_date']} ({b['arrival_window']}) at {b['address']}. "
+            f"Signed waiver saved and confirmation text queued for {b['phone']}."
         )
         if st.button("Book Another Pup", type="primary"):
             st.session_state.booking_confirmed_id = None
@@ -536,10 +480,8 @@ if mode == "🐶 Book a Smile Session":
             4: "Step 4 of 4 • Digital Consent & Signature",
         }
         st.progress(step / 4, text=step_titles[step])
-
         bdata = st.session_state.booking_data
 
-        # ---------------- STEP 1: PUP PROFILE ----------------
         if step == 1:
             with st.container(border=True):
                 st.markdown("<div class='card-title-dark'>Tell Us About Your Pup</div>", unsafe_allow_html=True)
@@ -559,20 +501,13 @@ if mode == "🐶 Book a Smile Session":
 
                 if weight_lbs > 45.0:
                     st.warning(
-                        "🐾 **Heads up:** Petite Paws Dental specializes in small-to-medium breeds (under ~45 lbs). "
-                        "You can still submit your request, and we will confirm temperament suitability before your visit!"
+                        "Petite Paws Dental specializes in small-to-medium breeds (under ~45 lbs). "
+                        "We will confirm temperament suitability before your visit."
                     )
 
                 temperament_tags = st.multiselect(
-                    "Temperament & Handling Notes (Select all that apply)",
-                    [
-                        "Calm & Sweet",
-                        "Anxious / Shy",
-                        "Wiggly",
-                        "Senior Pup",
-                        "Sensitive Mouth",
-                        "First-Timer",
-                    ],
+                    "Temperament & Handling Notes",
+                    ["Calm & Sweet", "Anxious / Shy", "Wiggly", "Senior Pup", "Sensitive Mouth", "First-Timer"],
                     default=bdata["temperament_tags"],
                 )
 
@@ -581,7 +516,7 @@ if mode == "🐶 Book a Smile Session":
                     value=bdata["rabies_verified"],
                 )
 
-                if st.button("Next: Choose Service & Address →", type="primary"):
+                if st.button("Next: Choose Service & Address ->", type="primary"):
                     if not dog_name.strip() or not breed.strip():
                         st.error("Please enter your pup's name and breed to continue.")
                     elif not rabies_verified:
@@ -600,7 +535,6 @@ if mode == "🐶 Book a Smile Session":
                         st.session_state.booking_step = 2
                         st.rerun()
 
-        # ---------------- STEP 2: SERVICE & ADDRESS ----------------
         elif step == 2:
             with st.container(border=True):
                 st.markdown("<div class='card-title-dark'>Select Package & Home Visit Details</div>", unsafe_allow_html=True)
@@ -611,29 +545,25 @@ if mode == "🐶 Book a Smile Session":
                     index=pkg_names.index(bdata["service_package"]),
                     format_func=lambda x: f"{x} — ${PACKAGES[x]['price']:.0f} ({PACKAGES[x]['duration']})",
                 )
-                st.info(f"**Included:** {PACKAGES[selected_pkg]['desc']}")
+                st.info(f"Included: {PACKAGES[selected_pkg]['desc']}")
 
                 c1, c2 = st.columns(2)
                 with c1:
                     owner_name = st.text_input("Your Full Name *", value=bdata["owner_name"], placeholder="Jane Doe")
-                    phone = st.text_input("Mobile Phone (for arrival texts) *", value=bdata["phone"], placeholder="519-555-0199")
+                    phone = st.text_input("Mobile Phone *", value=bdata["phone"], placeholder="519-555-0199")
                     email = st.text_input("Email Address", value=bdata["email"], placeholder="jane@example.com")
                 with c2:
                     address = st.text_input("Street Address *", value=bdata["address"], placeholder="123 Maple St")
                     city_postal = st.text_input("City & Postal Code *", value=bdata["city_postal"], placeholder="Kitchener, ON N2H 3B4")
-                    entry_notes = st.text_input(
-                        "Parking / Entry Notes",
-                        value=bdata["entry_notes"],
-                        placeholder="e.g., Park in driveway, buzz #104",
-                    )
+                    entry_notes = st.text_input("Parking / Entry Notes", value=bdata["entry_notes"], placeholder="e.g., Park in driveway")
 
                 col_back, col_next = st.columns([1, 2])
                 with col_back:
-                    if st.button("← Back"):
+                    if st.button("<- Back"):
                         st.session_state.booking_step = 1
                         st.rerun()
                 with col_next:
-                    if st.button("Next: Pick Date & Time →", type="primary"):
+                    if st.button("Next: Pick Date & Time ->", type="primary"):
                         if not owner_name.strip() or not phone.strip() or not address.strip():
                             st.error("Please fill in your name, phone number, and street address.")
                         else:
@@ -652,7 +582,6 @@ if mode == "🐶 Book a Smile Session":
                             st.session_state.booking_step = 3
                             st.rerun()
 
-        # ---------------- STEP 3: DATE & ARRIVAL WINDOW ----------------
         elif step == 3:
             with st.container(border=True):
                 st.markdown("<div class='card-title-dark'>Choose Date & Arrival Window</div>", unsafe_allow_html=True)
@@ -665,9 +594,9 @@ if mode == "🐶 Book a Smile Session":
                     )
                 with c2:
                     windows = [
-                        "Morning (9:00 AM – 11:00 AM)",
-                        "Midday (12:00 PM – 2:00 PM)",
-                        "Afternoon (3:00 PM – 5:00 PM)",
+                        "Morning (9:00 AM - 11:00 AM)",
+                        "Midday (12:00 PM - 2:00 PM)",
+                        "Afternoon (3:00 PM - 5:00 PM)",
                     ]
                     chosen_window = st.selectbox(
                         "Arrival Window *",
@@ -675,15 +604,15 @@ if mode == "🐶 Book a Smile Session":
                         index=windows.index(bdata["arrival_window"]) if bdata["arrival_window"] in windows else 0,
                     )
 
-                st.caption("💡 Arrival windows give a 2-hour route buffer, and we text you when we are 15 minutes away.")
+                st.caption("Arrival windows give a 2-hour route buffer, and we text you 15 minutes before arrival.")
 
                 col_back, col_next = st.columns([1, 2])
                 with col_back:
-                    if st.button("← Back"):
+                    if st.button("<- Back"):
                         st.session_state.booking_step = 2
                         st.rerun()
                 with col_next:
-                    if st.button("Next: Digital Waiver & Sign →", type="primary"):
+                    if st.button("Next: Digital Waiver & Sign ->", type="primary"):
                         bdata.update(
                             {
                                 "scheduled_date": chosen_date.isoformat(),
@@ -693,55 +622,50 @@ if mode == "🐶 Book a Smile Session":
                         st.session_state.booking_step = 4
                         st.rerun()
 
-        # ---------------- STEP 4: DIGITAL WAIVER & SIGNATURE PAD ----------------
         elif step == 4:
             with st.container(border=True):
                 st.markdown("<div class='card-title-dark'>Cosmetic Oral Care Agreement & Signature</div>", unsafe_allow_html=True)
                 st.markdown(
-                    f"""
-                    **Booking Summary:** **{bdata['dog_name']}** ({bdata['breed']}, {bdata['weight_lbs']} lbs) •
-                    **{bdata['service_package']}** (${bdata['price']:.2f}) •
-                    **{bdata['scheduled_date']}** ({bdata['arrival_window']})
-                    """
+                    f"**Summary:** {bdata['dog_name']} ({bdata['breed']}, {bdata['weight_lbs']} lbs) • "
+                    f"{bdata['service_package']} (${bdata['price']:.2f}) • {bdata['scheduled_date']}"
                 )
 
-                with st.expander("Read Full Cosmetic Teeth Cleaning Scope & Release (Ontario)", expanded=True):
-                    st.markdown(
-                        """
-                        1. **Cosmetic Non-Veterinary Service:** I understand that **Petite Paws Dental** provides strictly cosmetic, anesthesia-free supragingival plaque/tartar removal and teeth brushing. This service is **not** a veterinary dental examination, does not diagnose oral disease, and does not replace regular veterinary care.
-                        2. **Gentle Handling & Pup Comfort:** If my dog shows excessive stress, aggression, or signs of severe periodontal pain/loose teeth, the session will pause or stop immediately for my pet's safety, and a veterinary referral will be recommended.
-                        3. **Payment Due Upon Completion:** Payment is collected in-home at the end of the session via e-Transfer, cash, or card.
-                        """
+                with st.expander("Read Cosmetic Teeth Cleaning Scope & Release (Ontario)", expanded=True):
+                    st.write(
+                        "1. Cosmetic Non-Veterinary Service: Petite Paws Dental provides strictly cosmetic, anesthesia-free supragingival plaque/tartar removal and teeth brushing. This is not a veterinary dental exam or diagnosis and does not replace veterinary care."
+                    )
+                    st.write(
+                        "2. Gentle Handling: If your dog shows severe stress, aggression, or signs of loose teeth/pain, the session pauses immediately and a veterinary check is recommended."
+                    )
+                    st.write(
+                        "3. Payment: Collected at the end of the in-home visit via e-Transfer, cash, or card."
                     )
 
-                agree_waiver = st.checkbox(
-                    "I have read and agree to the Cosmetic Teeth Cleaning Scope & Release above. *",
-                    value=True,
-                )
+                agree_waiver = st.checkbox("I agree to the Cosmetic Teeth Cleaning Scope & Release above. *", value=True)
                 photo_consent = st.checkbox(
-                    "I consent to Before & After smile photos of my pup (shared with me and optionally featured anonymously on @petitepawsdental).",
+                    "I consent to Before & After smile photos of my pup.",
                     value=bdata["photo_consent"],
                 )
 
-                st.markdown("**Sign Below Using Your Finger or Mouse:**")
+                st.markdown("**Sign Below:**")
                 canvas_result = st_canvas(
                     fill_color="rgba(255, 245, 248, 0.0)",
                     stroke_width=3,
                     stroke_color="#1E293B",
                     background_color="#FFF5F8",
                     height=135,
-                    width=360,
+                    width=350,
                     drawing_mode="freedraw",
                     key="waiver_signature_canvas",
                 )
 
                 col_back, col_submit = st.columns([1, 2])
                 with col_back:
-                    if st.button("← Back"):
+                    if st.button("<- Back"):
                         st.session_state.booking_step = 3
                         st.rerun()
                 with col_submit:
-                    if st.button("✨ Accept & Confirm Booking", type="primary"):
+                    if st.button("Accept & Confirm Booking", type="primary"):
                         if not agree_waiver:
                             st.error("Please check the agreement box to confirm your booking.")
                         else:
@@ -759,20 +683,13 @@ if mode == "🐶 Book a Smile Session":
                             st.rerun()
 
     st.markdown("")
-
-    # -------------------------------------------------------------------------
-    # VISUAL BEFORE & AFTER TRANSFORMATION SHOWCASE
-    # -------------------------------------------------------------------------
     st.markdown("### ✨ Real Smile Transformations (Zero Anesthesia)")
     st.image(
         make_visual_tooth_comparison(),
-        caption="Visible plaque & tartar gently removed in 45 minutes — right in your living room.",
-        use_container_width=True,
+        caption="Visible plaque & tartar gently removed in-home with zero anesthesia.",
+        width="stretch",
     )
 
-    # -------------------------------------------------------------------------
-    # AUTHORITY CARDS (High-Contrast Dark Slate Headings)
-    # -------------------------------------------------------------------------
     st.markdown("### 🦷 Why 20+ Years of Human Dental Experience Matters")
     auth_c1, auth_c2, auth_c3 = st.columns(3)
     with auth_c1:
@@ -795,7 +712,7 @@ if mode == "🐶 Book a Smile Session":
                 <span class="sky-badge">Infection Control</span>
                 <div class="card-title-dark">Hospital-Grade Sterilization</div>
                 <p class="card-body-dark">
-                    Every instrument set is thoroughly disinfected and sealed in sterile pouches between each home visit — zero cross-contamination.
+                    Every instrument set is thoroughly disinfected and sealed in sterile pouches between each home visit.
                 </p>
             </div>
             """,
@@ -808,16 +725,13 @@ if mode == "🐶 Book a Smile Session":
                 <span class="sky-badge">Small-Breed Specialist</span>
                 <div class="card-title-dark">Small-Breed Calm & Patience</div>
                 <p class="card-body-dark">
-                    Trained through hands-on small-dog grooming experience (and daily practice with Kiki, our own tiny Yorkie!), we work at your pup's pace.
+                    Hands-on small-dog grooming training and daily care with Kiki, our tiny Yorkie, keep anxious pups relaxed.
                 </p>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-    # -------------------------------------------------------------------------
-    # TRANSPARENT SERVICE MENU
-    # -------------------------------------------------------------------------
     st.markdown("### 💎 Transparent Service Menu")
     p_cols = st.columns(3)
     for idx, (pkg_name, info) in enumerate(PACKAGES.items()):
@@ -830,38 +744,29 @@ if mode == "🐶 Book a Smile Session":
                     <span class="{badge_cls}">{info['badge']}</span>
                     <div class="card-title-dark">{pkg_name}</div>
                     <div class="price-tag">${info['price']:.0f}</div>
-                    <div style="color:#475569; font-size:0.84rem; font-weight:600; margin-bottom:0.55rem;">⏱ {info['duration']} • In-Home Visit</div>
+                    <div style="color:#475569; font-size:0.84rem; font-weight:600; margin-bottom:0.55rem;">{info['duration']} • In-Home Visit</div>
                     <p class="card-body-dark">{info['desc']}</p>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
-    # -------------------------------------------------------------------------
-    # FAQ ACCORDION
-    # -------------------------------------------------------------------------
     st.markdown("### ❓ Frequently Asked Questions")
     with st.expander("How do you keep wiggly or anxious small dogs calm without anesthesia?"):
         st.write(
-            "Being in their own familiar living room eliminates 90% of clinic anxiety. We use gentle swaddling holds, "
-            "frequent praise breaks, and slow, rhythmic hand-scaling techniques learned from 20+ years in clinical dentistry."
+            "Being in their own familiar living room eliminates clinic anxiety. We use gentle holds, praise breaks, and slow hand-scaling."
         )
     with st.expander("Is cosmetic teeth cleaning a replacement for a vet dental?"):
         st.write(
-            "No — our service is strictly cosmetic oral hygiene (removing visible supragingival plaque and tartar and freshening breath). "
-            "If we notice a loose tooth, deep gum pocket, or suspected infection, we will flag it immediately so you can follow up with your veterinarian."
+            "No. Cosmetic cleaning removes visible surface plaque and tartar only; any loose teeth or gum concerns are flagged for your vet."
         )
 
-
-# =============================================================================
-# VIEW 2: FOUNDER'S CHAIRSIDE & ROUTE ADMIN PORTAL
-# =============================================================================
 else:
     st.markdown("### 🚐 Founder Chairside & Route Dashboard")
 
     if not st.session_state.admin_authenticated:
         with st.container(border=True):
-            st.info("🔒 Operator Access — Enter Founder PIN (Default demo PIN: `2026`)")
+            st.info("Operator Access — Enter Founder PIN (Default demo PIN: 2026)")
             pin_col1, pin_col2 = st.columns([2, 1])
             with pin_col1:
                 pin_input = st.text_input("Operator PIN", type="password", placeholder="2026")
@@ -899,7 +804,6 @@ else:
             ["🗺️ Route & Schedule", "🦷 Chairside Session & Photos", "📇 Client & Recall CRM"]
         )
 
-        # ---------------- TAB 1: ROUTE & SCHEDULE ----------------
         with tab_route:
             st.subheader("Upcoming In-Home Visits")
             if not upcoming_appts:
@@ -910,15 +814,15 @@ else:
                 full_addr = f"{appt['address']}, {appt.get('city_postal', '')}".strip(", ")
                 maps_url = f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote(full_addr)}"
                 sms_body = urllib.parse.quote(
-                    f"Hi {appt['owner_name']}! It's Petite Paws Dental — I'm on my way for {appt['dog_name']}'s cosmetic teeth cleaning and will be there in ~15 mins! 🐾"
+                    f"Hi {appt['owner_name']}! It's Petite Paws Dental - I'm on my way for {appt['dog_name']}'s cosmetic teeth cleaning in ~15 mins!"
                 )
                 sms_url = f"sms:{appt['phone']}?body={sms_body}"
 
                 st.markdown(
                     f"""
                     <div class="route-card">
-                        <span class="sky-badge">📅 {appt['scheduled_date']} • {appt['arrival_window']}</span>
-                        <div class="card-title-dark">🐶 {appt['dog_name']} ({appt['breed']} • {appt['weight_lbs']} lbs)</div>
+                        <span class="sky-badge">{appt['scheduled_date']} • {appt['arrival_window']}</span>
+                        <div class="card-title-dark">{appt['dog_name']} ({appt['breed']} • {appt['weight_lbs']} lbs)</div>
                         <div class="card-body-dark">
                             Owner: <strong>{appt['owner_name']}</strong> ({appt['phone']})<br>
                             Address: <strong>{full_addr}</strong><br>
@@ -931,18 +835,17 @@ else:
                 )
                 b_col1, b_col2 = st.columns(2)
                 with b_col1:
-                    st.link_button("📍 Open in Maps", maps_url, use_container_width=True)
+                    st.link_button("Open in Maps", maps_url, width="stretch")
                 with b_col2:
-                    st.link_button("💬 'On My Way' Text", sms_url, use_container_width=True)
+                    st.link_button("'On My Way' Text", sms_url, width="stretch")
 
-        # ---------------- TAB 2: CHAIRSIDE MODE ----------------
         with tab_chairside:
             st.subheader("Active Session Log & Before/After Card Generator")
             if not all_appts:
                 st.info("No appointments found.")
             else:
                 appt_options = {
-                    f"#{a['id']} — {a['dog_name']} ({a['owner_name']}) • {a['scheduled_date']} [{a['status']}]": a
+                    f"#{a['id']} - {a['dog_name']} ({a['owner_name']}) • {a['scheduled_date']} [{a['status']}]": a
                     for a in all_appts
                 }
                 selected_label = st.selectbox("Select Visit to Log / Update:", list(appt_options.keys()))
@@ -951,7 +854,7 @@ else:
                 c_photo1, c_photo2 = st.columns(2)
                 with c_photo1:
                     before_upload = st.file_uploader(
-                        "📸 Snap / Upload BEFORE Teeth Photo",
+                        "Snap / Upload BEFORE Teeth Photo",
                         type=["jpg", "jpeg", "png"],
                         key=f"before_{active['id']}",
                     )
@@ -959,7 +862,7 @@ else:
                         st.image(b64_to_image(active["before_photo_b64"]), caption="Saved Before Photo", width=260)
                 with c_photo2:
                     after_upload = st.file_uploader(
-                        "✨ Snap / Upload AFTER Teeth Photo",
+                        "Snap / Upload AFTER Teeth Photo",
                         type=["jpg", "jpeg", "png"],
                         key=f"after_{active['id']}",
                     )
@@ -982,7 +885,7 @@ else:
                 )
 
                 session_notes = st.text_area(
-                    "Session & Temperament Notes (Saved to Pup's Permanent Profile)",
+                    "Session & Temperament Notes",
                     value=active.get("session_notes") or "",
                     height=95,
                 )
@@ -1010,7 +913,7 @@ else:
                     days_ahead = 90 if "3 Months" in recall_months else 180
                     next_recall = (date.today() + timedelta(days=days_ahead)).isoformat()
 
-                if st.button("💾 Save Session & Update Pup Profile", type="primary"):
+                if st.button("Save Session & Update Pup Profile", type="primary"):
                     b_b64 = image_to_b64(before_upload) if before_upload else None
                     a_b64 = image_to_b64(after_upload) if after_upload else None
                     update_appointment_session(
@@ -1024,25 +927,24 @@ else:
                         before_photo_b64=b_b64,
                         after_photo_b64=a_b64,
                     )
-                    st.success(f"Saved session notes for {active['dog_name']}! Next recall set for {next_recall}.")
+                    st.success(f"Saved session notes for {active['dog_name']}. Next recall: {next_recall}.")
                     st.rerun()
 
                 final_b = image_to_b64(before_upload) if before_upload else active.get("before_photo_b64")
                 final_a = image_to_b64(after_upload) if after_upload else active.get("after_photo_b64")
                 if final_b and final_a:
                     card_bytes = create_side_by_side_card(final_b, final_a, active["dog_name"])
-                    st.image(card_bytes, caption="Branded Before & After Card (Ready to Text to Owner)")
+                    st.image(card_bytes, caption="Branded Before & After Card")
                     st.download_button(
-                        "📲 Download Branded Before/After Card",
+                        "Download Branded Before/After Card",
                         data=card_bytes,
                         file_name=f"{active['dog_name'].lower()}_smile_transformation.jpg",
                         mime="image/jpeg",
                     )
 
-        # ---------------- TAB 3: CLIENT & RECALL CRM ----------------
         with tab_crm:
             st.subheader("Client Directory & 3-Month Recall Reminders")
-            search_q = st.text_input("🔍 Search by pup name, owner, breed, or phone:", "")
+            search_q = st.text_input("Search by pup name, owner, breed, or phone:", "")
 
             filtered = [
                 a
@@ -1053,17 +955,17 @@ else:
 
             for a in filtered:
                 with st.expander(
-                    f"🐶 {a['dog_name']} ({a['breed']}, {a['weight_lbs']} lbs) — Owner: {a['owner_name']} | Next Recall: {a.get('next_recall_date', 'N/A')}"
+                    f"{a['dog_name']} ({a['breed']}, {a['weight_lbs']} lbs) — Owner: {a['owner_name']} | Recall: {a.get('next_recall_date', 'N/A')}"
                 ):
-                    st.write(f"**Phone:** {a['phone']} | **Email:** {a.get('email') or 'N/A'}")
-                    st.write(f"**Address:** {a['address']}, {a.get('city_postal', '')}")
-                    st.write(f"**Last Service:** {a['service_package']} on {a['scheduled_date']} (${a['amount_paid']:.2f} via {a.get('payment_method') or 'N/A'})")
-                    st.write(f"**Notes:** {a.get('session_notes') or 'None'}")
+                    st.write(f"Phone: {a['phone']} | Email: {a.get('email') or 'N/A'}")
+                    st.write(f"Address: {a['address']}, {a.get('city_postal', '')}")
+                    st.write(f"Last Service: {a['service_package']} on {a['scheduled_date']} (${a['amount_paid']:.2f} via {a.get('payment_method') or 'N/A'})")
+                    st.write(f"Notes: {a.get('session_notes') or 'None'}")
 
                     recall_msg = urllib.parse.quote(
-                        f"Hi {a['owner_name']}! 🐾 It's Petite Paws Dental — {a['dog_name']} is due for their 3-month sparkle maintenance teeth cleaning to keep plaque away! Would you like me to save a spot this week?"
+                        f"Hi {a['owner_name']}! It's Petite Paws Dental - {a['dog_name']} is due for their 3-month sparkle maintenance teeth cleaning. Want me to save a spot this week?"
                     )
                     st.link_button(
-                        f"💬 Send Recall Reminder Text to {a['owner_name']}",
+                        f"Send Recall Reminder Text to {a['owner_name']}",
                         f"sms:{a['phone']}?body={recall_msg}",
                     )
